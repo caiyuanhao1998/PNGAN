@@ -1,8 +1,25 @@
 """PNGAN generator from GarrickZ2/Image-Denoising (see licenses/Image-Denoising.txt)."""
 
+import math
+
 import torch
 from torch import nn
 from torch.nn import functional as F
+
+
+def add_input_noise(image, noise_model, sigma, rng=None):
+    """Draw the stochastic RGB input to the generator, in [0, 1]."""
+    options = dict(device=image.device, dtype=image.dtype, generator=rng)
+    if noise_model == 'gaussian':
+        noise = torch.randn(image.shape, **options) * sigma / 255.
+    elif noise_model == 'shot-read':
+        log_shot = torch.empty(1, device=image.device, dtype=image.dtype).uniform_(-4., math.log10(0.012), generator=rng)
+        log_read = 2.18 * log_shot + 1.20 + 0.26 * torch.randn(1, **options)
+        std = (image * 10 ** log_shot + 10 ** log_read).sqrt()
+        noise = torch.randn(image.shape, **options) * std
+    else:
+        raise ValueError("Unknown synthetic noise model: {}".format(noise_model))
+    return (image + noise).clamp(0, 1)
 
 
 class BlurPool2d(nn.Module):

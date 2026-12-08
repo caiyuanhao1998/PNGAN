@@ -83,13 +83,16 @@ Precomputed results are in [results](./results). Our DND submission (files named
 
 
 ## Noise Generation
-Generation requires a local `pngan_sidd.pt`. The upstream downloads for this generator and the PNGAN-finetuned Restormer are currently unavailable. [Upstream checkpoints](https://github.com/GarrickZ2/Image-Denoising#quick-start)
+Train SMNet on paired SIDD Medium sRGB images. Following setting 1, training uses Gaussian input noise (σ = 50/255), a frozen RIDNet and ImageNet VGG16, and a pixel-level relativistic discriminator. [Paper](https://arxiv.org/abs/2204.02844) · [Pretrained RIDNet](https://github.com/GarrickZ2/Image-Denoising/blob/master/PNGAN/experiment/ridnet.pt)
 
 ```shell
-python inference.py --method pngan --input_dir ./datasets/SIDD/groundtruth --result_dir ./outputs/SIDD/pngan --weights ./pre-trained/pngan_sidd.pt --sigma 50 --seed 0
+python train_noise_generator.py --data /path/to/SIDD_Medium_Srgb --ridnet-weights ./pre-trained/ridnet.pt --output ./checkpoints/pngan
+python inference.py --method pngan --input_dir ./datasets/SIDD/groundtruth --result_dir ./outputs/SIDD/pngan --weights ./checkpoints/pngan/generator.pt --seed 0
 ```
 
-`--sigma` sets the Gaussian input noise level in 8-bit units (default 50). Use `--noise_model shot-read` for signal-dependent SIDD noise or `--tile_size 256` for large images.
+The training defaults are 700,000 updates, batch size 8, and 128 × 128 crops. `--steps` sets a shorter run. To resume an interrupted run, use the same arguments and add `--resume ./checkpoints/pngan/training.pt`. Training also accepts matching PNG files under `groundtruth/` and `input/`.
+
+For generation, pass a clean image or folder and change `--seed` for a different noise realization. The same inference command also accepts a legacy `pngan_sidd.pt`. `--noise_model shot-read` selects the older sRGB shot/read approximation. The paper uses a separate CycleISP pipeline for setting 2.
 
 Precomputed PNGAN and Gaussian (σ = 50) examples cover SIDD, DND, PolyU, Nam, DF2K, Urban100, Kodak24, and BSD68. Compare the SIDD [PNGAN outputs](./results/SIDD/noise_modeling), [Gaussian outputs](./results/SIDD/Gaussian_noise), and [clean images](./datasets/SIDD/groundtruth). For other Gaussian levels, set `sigmaAll` in [the MATLAB script](./Generate_TrainData_HQ_LQ_Denoising_RGB.m).
 

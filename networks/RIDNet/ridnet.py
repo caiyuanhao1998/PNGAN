@@ -166,8 +166,9 @@ class MeanShift(nn.Conv2d):
 
 
 class RIDNET(nn.Module):
-    def __init__(self):
+    def __init__(self, original_rgb_range=False):
         super(RIDNET, self).__init__()
+        self.original_rgb_range = original_rgb_range
         
         n_feats = 64
         kernel_size = 3
@@ -189,8 +190,9 @@ class RIDNET(nn.Module):
 
     def forward(self, x):
 
-        # s = self.sub_mean(x)
-        h = self.head(x)
+        if self.original_rgb_range:
+            x = x * 255
+        h = self.head(self.sub_mean(x) if self.original_rgb_range else x)
 
         b1 = self.b1(h)
         b2 = self.b2(b1)
@@ -198,10 +200,9 @@ class RIDNET(nn.Module):
         b_out = self.b4(b3)
 
         res = self.tail(b_out)
-        # out = self.add_mean(res)
-        f_out = res + x 
-
-        return f_out 
+        if self.original_rgb_range:
+            return (self.add_mean(res) + x) / 255
+        return res + x
 
 
 # summary(RIDNET().cuda(),torch.zeros((1,3,128,128)).cuda())

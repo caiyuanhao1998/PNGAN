@@ -17,7 +17,8 @@ from tqdm import tqdm
 import utils
 from dataloaders.dataset_rgb import RGBImages
 from networks.MIRNet_model import MIRNet
-from networks.PNGAN_model import Generator
+from networks.PNGAN_model import Generator, add_input_noise
+from networks.smnet import SMNet
 from networks.RIDNet.ridnet import RIDNET
 from networks.Restormer_model import Restormer
 
@@ -29,19 +30,6 @@ MODELS = {
     'restormer': (partial(Restormer, LayerNorm_type='BiasFree'), 8, 'params', 'pngan_finetuned_restormer.pth'),
     'pngan': (Generator, 4, 'modelG', 'pngan_sidd.pt'),
 }
-
-
-def add_input_noise(image, noise_model, sigma, rng):
-    """Sample the generator's synthetic input on an RGB image in [0, 1]."""
-    if noise_model == 'gaussian':
-        noise = torch.randn(image.shape, generator=rng) * sigma / 255.
-    else:
-        # SIDD shot/read noise parameters from the Image-Denoising implementation.
-        log_shot = torch.empty(1).uniform_(-4., math.log10(0.012), generator=rng)
-        log_read = 2.18 * log_shot + 1.20 + 0.26 * torch.randn(1, generator=rng)
-        std = (image * 10 ** log_shot + 10 ** log_read).sqrt()
-        noise = torch.randn(image.shape, generator=rng) * std
-    return (image + noise).clamp(0, 1)
 
 
 def forward_padded(model, images, multiple):
@@ -92,8 +80,10 @@ def run(args):
         raise FileNotFoundError("Checkpoint not found: {}. Pass its local path with --weights.".format(weights))
     dataset = load_images(args.input_dir, args.method, args.result_dir if args.save_images else None)
     loader = DataLoader(dataset, batch_size=args.bs, collate_fn=collate_images)
-    model = build()
-    utils.load_checkpoint(model, weights, state_key)
+    state = utils.checkpoint_state(weights, state_key)
+    # A reproduced SMNet and the older third-party modelG have different layer names.
+    model = SMNet() if args.method == 'pngan' and 'stem.weight' in state else build()
+    model.load_state_dict(state, strict=True)
     model = model.eval().to(device)
     if device.type == 'cuda' and torch.cuda.device_count() > 1:
         model = torch.nn.DataParallel(model)

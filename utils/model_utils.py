@@ -19,7 +19,7 @@ def save_checkpoint(model_dir, state, session):
     model_out_path = os.path.join(model_dir,"model_epoch_{}_{}.pth".format(epoch,session))
     torch.save(state, model_out_path)
 
-def load_checkpoint(model, weights, state_key='state_dict'):
+def checkpoint_state(weights, state_key='state_dict'):
     checkpoint = torch.load(weights, map_location='cpu')
     state = checkpoint
     if isinstance(checkpoint, dict):
@@ -28,7 +28,11 @@ def load_checkpoint(model, weights, state_key='state_dict'):
         raise ValueError("Expected '{}' or a model state dict in {}".format(state_key, weights))
     if all(key.startswith('module.') for key in state):
         state = OrderedDict((key[7:], value) for key, value in state.items())
-    model.load_state_dict(state, strict=True)
+    return state
+
+
+def load_checkpoint(model, weights, state_key='state_dict'):
+    model.load_state_dict(checkpoint_state(weights, state_key), strict=True)
 
 
 def load_checkpoint_multigpu(model, weights):
