@@ -20,6 +20,7 @@ from dataloaders.dataset_rgb import RGBImages
 from networks.MIRNet_model import MIRNet
 from networks.PNGAN_model import Generator, add_input_noise
 from networks.camera_smnet import CameraSMNet
+from networks.blind_noise import BlindNoiseLevel, match_noise_level
 from networks.smnet import SMNet
 from networks.RIDNet.ridnet import RIDNET
 from networks.Restormer_model import Restormer
@@ -105,14 +106,18 @@ def run(args):
         raise FileNotFoundError("Checkpoint not found: {}. Pass its local path with --weights.".format(weights))
     dataset = load_images(args.input_dir, args.method, args.result_dir if args.save_images else None)
     loader = DataLoader(dataset, batch_size=args.bs, collate_fn=collate_images)
-    state = utils.checkpoint_state(weights, state_key)
+    payload = torch.load(weights, map_location='cpu')
+    state = utils.state_from_checkpoint(payload, state_key, weights)
     camera_model = args.method == 'pngan' and 'profile_keys' in state
     profile_name = getattr(args, 'camera_profile', 'auto')
     strength = getattr(args, 'strength', None)
+    blind = None
     if camera_model:
         model = CameraSMNet.from_state(state)
         supplied_profiles = {}
         if profile_name.lower() == 'auto':
+            if 'blind_level' in payload:
+                blind = BlindNoiseLevel(payload['blind_level'])
             for name, path in zip(dataset.names, dataset.noisy_filenames):
                 chosen = exif_profile(path, model)
                 if chosen:
@@ -129,6 +134,7 @@ def run(args):
             raise ValueError('--camera-profile and --strength require a camera-conditioned PNGAN checkpoint.')
         model = SMNet() if args.method == 'pngan' and 'stem.weight' in state else build()
         model.load_state_dict(state, strict=True)
+    del payload, state
     model = model.eval().to(device)
     if device.type == 'cuda' and torch.cuda.device_count() > 1:
         model = torch.nn.DataParallel(model)
@@ -147,15 +153,24 @@ def run(args):
                 white = torch.stack([torch.randn(im.shape, generator=rng) for im in images])
                 images = torch.cat((images, white), dim=1)
                 selection = profile
+                base_strength = strength
+                missing = [i for i,name in enumerate(batch['name']) if name not in supplied_profiles] if blind else []
+                if missing:
+                    base_strength = torch.full((len(images),1,1,1),strength,device=device)
+                    base_strength[missing] = 1.
                 if supplied_profiles:
                     selections = [supplied_profiles.get(name, profile) for name in batch['name']]
                     packed = [(p,p,0.) if isinstance(p,int) else p for p in selections]
                     selection = torch.tensor(packed, device=device, dtype=torch.float32)
-                render = partial(model, profile=selection, strength=strength)
+                render = partial(model, profile=selection, strength=base_strength)
             elif args.method == 'pngan':
                 sigma = args.sigma if args.sigma is not None else 50.
                 images = torch.stack([add_input_noise(im, args.noise_model, sigma, rng) for im in images])
             result = predict(render, images.to(device), multiple, args.tile_size, tile_context=32 if camera_model else 0)
+            if blind and missing:
+                clean = batch['input'][missing]
+                level = blind.batch(clean).to(device) * strength
+                result[missing] = match_noise_level(clean.to(device), result[missing], level)
             if 'target' in batch:
                 targets = batch['target'].to(device)
                 psnr_sum += float(utils.batch_PSNR(result, targets, 1.)) * len(images)

@@ -21,11 +21,14 @@ def save_checkpoint(model_dir, state, session):
 
 def checkpoint_state(weights, state_key='state_dict'):
     checkpoint = torch.load(weights, map_location='cpu')
+    return state_from_checkpoint(checkpoint, state_key, weights)
+
+def state_from_checkpoint(checkpoint, state_key='state_dict', source='checkpoint'):
     state = checkpoint
     if isinstance(checkpoint, dict):
         state = checkpoint.get(state_key, checkpoint.get('state_dict', checkpoint))
     if not isinstance(state, dict) or not state or not all(torch.is_tensor(value) for value in state.values()):
-        raise ValueError("Expected '{}' or a model state dict in {}".format(state_key, weights))
+        raise ValueError("Expected '{}' or a model state dict in {}".format(state_key, source))
     if all(key.startswith('module.') for key in state):
         state = OrderedDict((key[7:], value) for key, value in state.items())
     return state

@@ -5,6 +5,7 @@ from pathlib import Path
 import torch
 from PIL import Image
 
+from networks.blind_noise import BlindNoiseLevel, match_noise_level
 from networks.smnet import PixelDiscriminator, SMNet
 from networks.camera_smnet import CameraSMNet
 from inference import exif_profile, predict
@@ -71,3 +72,15 @@ class NoiseTrainingTests(unittest.TestCase):
         values = phase_statistics(x)
         shifted = torch.roll(values,(1,1),(-2,-1))
         self.assertTrue(torch.equal(phase_distance(values, shifted), torch.zeros(2)))
+
+    def test_missing_exif_strength_on_small_images(self):
+        leaf = torch.tensor([[-1]], dtype=torch.int32)
+        fit = dict(left=leaf, right=leaf, feature=leaf, threshold=torch.zeros(1,1),
+                   value=torch.tensor([[13.]]).log())
+        clean = torch.full((2,3,3,5), .5)
+        level = BlindNoiseLevel(fit).batch(clean)
+        self.assertTrue(torch.allclose(level, torch.full((2,),12.)))
+        noisy = clean + torch.linspace(-.12,.12,clean.numel()).reshape_as(clean)
+        output = match_noise_level(clean,noisy,level)
+        rms = (output-clean).square().mean((1,2,3)).sqrt()*255.
+        self.assertTrue(torch.allclose(rms,level,atol=1e-5))
