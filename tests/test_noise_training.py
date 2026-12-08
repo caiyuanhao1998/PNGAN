@@ -1,8 +1,14 @@
+import tempfile
 import unittest
+from pathlib import Path
 
 import torch
+from PIL import Image
 
 from networks.smnet import PixelDiscriminator, SMNet
+from networks.camera_smnet import CameraSMNet
+from inference import exif_profile, predict
+from train_camera_noise import phase_distance, phase_statistics
 from train_noise_generator import relativistic_loss
 
 
@@ -24,3 +30,44 @@ class NoiseTrainingTests(unittest.TestCase):
         with torch.no_grad():
             self.assertTrue(torch.equal(SMNet().eval()(x), x))
             self.assertEqual(PixelDiscriminator().eval()(x).shape, (2, 1, 17, 23))
+
+    def test_camera_profiles_strength_and_odd_tiles(self):
+        keys = torch.tensor([[-1, 0], [4, 400], [4, 1600]])
+        net = CameraSMNet(keys, bayer=True).eval()
+        clean, white = torch.rand(1, 3, 15, 21), torch.randn(1, 3, 15, 21)
+        inputs = torch.cat((clean, white), 1)
+        with torch.no_grad():
+            net.log_scale[2].add_(1.)
+            self.assertEqual(net.resolve_profile('s6-800'), (1, 2, .5))
+            self.assertTrue(torch.equal(net(inputs, strength=0), clean))
+            weak, medium, strong = [net(inputs, net.resolve_profile('S6-{}'.format(i))) for i in (400,800,1600)]
+            amplitudes = [(y-clean).abs().mean().item() for y in (weak,medium,strong)]
+            self.assertLess(amplitudes[0], amplitudes[1])
+            self.assertLess(amplitudes[1], amplitudes[2])
+            full = predict(net, inputs, 4)
+            tiled = predict(net, inputs, 4, tile_size=9, tile_context=32)
+            self.assertTrue(torch.allclose(full, tiled, atol=1e-6))
+            restored = CameraSMNet.from_state(net.state_dict()).eval()
+            self.assertTrue(torch.equal(restored(inputs), net(inputs)))
+            batch = inputs.expand(2,-1,-1,-1)
+            selections = torch.tensor([[1.,1.,0.],[1.,2.,.5]])
+            mixed = net(batch, selections)
+            self.assertTrue(torch.allclose(mixed, torch.cat([weak,medium]), atol=2e-6))
+
+    def test_camera_and_iso_from_photo_metadata(self):
+        model = CameraSMNet(torch.tensor([[-1,0],[4,400],[4,1600]]))
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)/'test.jpg'
+            picture = Image.new('RGB', (8,8))
+            exif = picture.getexif()
+            exif[272], exif[34855] = 'SM-G925F', 800
+            picture.save(path, exif=exif.tobytes())
+            self.assertEqual(exif_profile(path, model), (1,2,.5))
+            picture.save(path)
+            self.assertEqual(exif_profile(path, model), 0)
+
+    def test_phase_distance_does_not_depend_on_crop_origin(self):
+        x = torch.randn(2, 3, 32, 32)
+        values = phase_statistics(x)
+        shifted = torch.roll(values,(1,1),(-2,-1))
+        self.assertTrue(torch.equal(phase_distance(values, shifted), torch.zeros(2)))

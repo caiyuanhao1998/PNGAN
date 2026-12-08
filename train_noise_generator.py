@@ -39,6 +39,9 @@ class PairedPatches(Dataset):
         return self.samples
 
     def __getitem__(self, index):
+        return self.sample_pair(index)[:2]
+
+    def sample_pair(self, index):
         # Seed by sample number so worker scheduling and checkpoint restarts select the same patch.
         rng = random.Random(self.seed * self.samples + index)
         clean_path, noisy_path = self.pairs[rng.randrange(len(self.pairs))]
@@ -51,7 +54,8 @@ class PairedPatches(Dataset):
             box = (x, y, x + size, y + size)
             arrays = [np.array(im.crop(box).convert('RGB')) for im in (clean, noisy)]
         hflip, vflip = rng.choice((1, -1)), rng.choice((1, -1))
-        return tuple(torch.from_numpy(a[::vflip, ::hflip].copy()).permute(2, 0, 1) for a in arrays)
+        clean, noisy = [torch.from_numpy(a[::vflip, ::hflip].copy()).permute(2, 0, 1) for a in arrays]
+        return clean, noisy, clean_path
 
 
 def relativistic_loss(real, fake, generator):
