@@ -17,7 +17,7 @@ def rgb2ycbcr(img, only_y=True):
     in_img_type = img.dtype
     img.astype(np.float32)
     if in_img_type != np.uint8:
-        img *= 255.
+        img = img * 255.
     # convert
     if only_y:
         rlt = np.dot(img, [65.481, 128.553, 24.966]) / 255.0 + 16.0
@@ -62,7 +62,8 @@ def load_img(filepath):
     return img
 
 def save_img(filepath, img):
-    cv2.imwrite(filepath,cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
+    if not cv2.imwrite(str(filepath), cv2.cvtColor(img, cv2.COLOR_RGB2BGR)):
+        raise OSError("Could not write image to {}".format(filepath))
 
 def myPSNR(tar_img, prd_img):
     imdff = torch.clamp(prd_img,0,1) - torch.clamp(tar_img,0,1)
