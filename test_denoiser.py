@@ -105,7 +105,15 @@ with torch.no_grad():
         rgb_gt = data_test[0].cuda()
         rgb_noisy = data_test[1].cuda()
         filenames = data_test[2]
-        rgb_restored = model_restoration(rgb_noisy)
+        height, width = rgb_noisy.shape[-2:]
+        model_input = rgb_noisy
+        if args.method == 'mirnet':
+            # MIRNet fuses features after two stride-2 downsampling steps.
+            pad_bottom = (-height) % 4
+            pad_right = (-width) % 4
+            if pad_bottom or pad_right:
+                model_input = F.pad(rgb_noisy, (0, pad_right, 0, pad_bottom), mode='reflect')
+        rgb_restored = model_restoration(model_input)[..., :height, :width]
         # rgb_restored = rgb_restored[0] # for MPRNet
         rgb_restored = torch.clamp(rgb_restored,0,1)
      

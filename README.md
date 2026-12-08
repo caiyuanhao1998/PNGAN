@@ -47,23 +47,16 @@
 
 
 ## Create Environment
-The model is built in PyTorch 1.1.0 and tested on Ubuntu 16.04 environment (Python3.7, CUDA9.0, cuDNN7.5).
+The original experiments used PyTorch 1.1.0 on Ubuntu 16.04 with Python 3.7, CUDA 9.0, and cuDNN 7.5.
 
-For installing, follow these intructions
-
-```shell
-sudo apt-get install cmake build-essential libjpeg-dev libpng-dev
-conda create -n pytorch1 python=3.7
-conda activate pytorch1
-conda install pytorch=1.7 torchvision=0.8.0 cudatoolkit=9.0 -c pytorch
-pip install matplotlib scikit-image opencv-python yacs joblib natsort h5py tqdm
-```
-
-Or you can directly install
+For GPU denoising on Linux x86-64, use the Conda environment below. It includes Python 3.7, PyTorch 1.7.1, torchvision 0.8.2, and CUDA 11.0.
 
 ```shell
 conda env create -f PNGAN.yaml
+conda activate PNGAN
 ```
+
+If a system CUDA installation causes a cuBLAS symbol error, prefix the denoising command with `env -u LD_LIBRARY_PATH` to use the Conda environment's CUDA libraries.
 
 ## Noise Removal
 Download our pre-trained models ([Google Drive](https://drive.google.com/drive/folders/1ykkqUB7jA0flsoWWC1Um8YBjy5_OnZqN?usp=sharing) | [Baidu Disk](https://pan.baidu.com/s/108K8VAPVEULaRMo-ZCxbNQ), code: `65m5`) and place them into folder `./pre-trained`
