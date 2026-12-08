@@ -8,7 +8,7 @@ from PIL import Image
 from networks.blind_noise import BlindNoiseLevel, match_noise_level
 from networks.smnet import PixelDiscriminator, SMNet
 from networks.camera_smnet import CameraSMNet
-from inference import exif_profile, predict
+from pngan.generation import exif_profile, generate_batch, predict
 from train_camera_noise import phase_distance, phase_statistics
 from train_noise_generator import relativistic_loss
 
@@ -54,6 +54,21 @@ class NoiseTrainingTests(unittest.TestCase):
             selections = torch.tensor([[1.,1.,0.],[1.,2.,.5]])
             mixed = net(batch, selections)
             self.assertTrue(torch.allclose(mixed, torch.cat([weak,medium]), atol=2e-6))
+
+    def test_batch_uses_each_photos_profile_and_seed_stream(self):
+        model = CameraSMNet(torch.tensor([[-1, 0], [4, 400], [4, 1600]])).eval()
+        clean = torch.full((2, 3, 11, 13), .5)
+        leaf = torch.tensor([[-1]], dtype=torch.int32)
+        blind = BlindNoiseLevel(dict(left=leaf, right=leaf, feature=leaf, threshold=torch.zeros(1, 1),
+                                     value=torch.tensor([[13.]]).log()))
+        profiles = [0, model.resolve_profile('S6-800')]
+        device = torch.device('cpu')
+        batch = generate_batch(model, clean, profiles, device, torch.Generator().manual_seed(5), blind)
+        rng = torch.Generator().manual_seed(5)
+        singles = [generate_batch(model, sample.unsqueeze(0), [profile], device, rng, blind)
+                   for sample, profile in zip(clean, profiles)]
+        self.assertTrue(torch.allclose(batch, torch.cat(singles), atol=2e-6))
+        self.assertAlmostEqual(float((batch[0] - clean[0]).square().mean().sqrt() * 255.), 12., places=3)
 
     def test_camera_and_iso_from_photo_metadata(self):
         model = CameraSMNet(torch.tensor([[-1,0],[4,400],[4,1600]]))

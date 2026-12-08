@@ -8,8 +8,6 @@ from itertools import groupby
 from pathlib import Path
 
 import torch
-import torch.nn.functional as F
-from PIL import Image
 from skimage import img_as_ubyte
 from torch.utils.data import DataLoader
 from torch.utils.data.dataloader import default_collate
@@ -18,10 +16,12 @@ from tqdm import tqdm
 import utils
 from dataloaders.dataset_rgb import RGBImages
 from networks.MIRNet_model import MIRNet
-from networks.PNGAN_model import Generator, add_input_noise
-from networks.camera_smnet import CameraSMNet
-from networks.blind_noise import BlindNoiseLevel, match_noise_level
-from networks.smnet import SMNet
+from pngan.legacy import Generator, add_input_noise
+from pngan.camera_smnet import CameraSMNet
+from pngan.blind_noise import BlindNoiseLevel
+from pngan.generation import exif_profile, generate_batch, predict
+from pngan.weights import hub_checkpoint
+from pngan.smnet import SMNet
 from networks.RIDNet.ridnet import RIDNET
 from networks.Restormer_model import Restormer
 
@@ -33,31 +33,6 @@ MODELS = {
     'restormer': (partial(Restormer, LayerNorm_type='BiasFree'), 8, 'params', 'pngan_finetuned_restormer.pth'),
     'pngan': (Generator, 4, 'modelG', 'pngan_sidd.pt'),
 }
-
-
-def forward_padded(model, images, multiple):
-    height, width = images.shape[-2:]
-    bottom, right = (-height) % multiple, (-width) % multiple
-    if bottom or right:
-        mode = 'reflect' if bottom < height and right < width else 'replicate'
-        images = F.pad(images, (0, right, 0, bottom), mode=mode)
-    return model(images)[..., :height, :width]
-
-
-def predict(model, images, multiple, tile_size=0, tile_context=0):
-    height, width = images.shape[-2:]
-    if not tile_size or max(height, width) <= tile_size:
-        return forward_padded(model, images, multiple).clamp(0, 1)
-    output = images.new_empty(images.shape[0], 3, height, width)
-    for top in range(0, height, tile_size):
-        for left in range(0, width, tile_size):
-            bottom, right = min(top + tile_size, height), min(left + tile_size, width)
-            y = max(0, (top - tile_context) // multiple * multiple) if tile_context else top
-            x = max(0, (left - tile_context) // multiple * multiple) if tile_context else left
-            crop = images[..., y:bottom + tile_context, x:right + tile_context]
-            result = forward_padded(model, crop, multiple)
-            output[..., top:bottom, left:right] = result[..., top-y:bottom-y, left-x:right-x]
-    return output.clamp_(0, 1)
 
 
 def load_images(path, method, result_dir):
@@ -75,26 +50,6 @@ def collate_images(samples):
             groupby(samples, key=lambda sample: sample['input'].shape)]
 
 
-def exif_profile(path, model):
-    """Resolve a supported photo's declared camera and ISO, with a pooled fallback."""
-    cameras = {'iphone 7': 'IP', 'pixel': 'GP', 'google pixel': 'GP', 'nexus 6': 'N6',
-               'lg g4': 'G4', 'lg-h815': 'G4', 'galaxy s6 edge': 'S6', 'samsung galaxy s6 edge': 'S6'}
-    try:
-        with Image.open(path) as photo:
-            tags = photo.getexif()
-            camera = str(tags.get(272, '')).strip(' \0').lower()
-            code = 'S6' if camera.startswith('sm-g925') else cameras.get(camera)
-            if code is None:
-                return 0
-            details = tags.get_ifd(34665) if hasattr(tags, 'get_ifd') and 34665 in tags else {}
-            iso = details.get(34855, tags.get(34855))
-            if isinstance(iso, (tuple, list)):
-                iso = iso[0]
-            return model.resolve_profile('{}-{}'.format(code, int(iso)))
-    except (OSError, TypeError, ValueError, IndexError, KeyError, SyntaxError, OverflowError):
-        return 0
-
-
 @torch.no_grad()
 def run(args):
     os.environ['CUDA_DEVICE_ORDER'] = 'PCI_BUS_ID'
@@ -102,6 +57,8 @@ def run(args):
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     build, multiple, state_key, filename = MODELS[args.method]
     weights = args.weights or Path('pre-trained') / filename
+    if args.method == 'pngan' and args.weights is None and not weights.is_file():
+        weights = Path(hub_checkpoint('camera-smnet'))
     if not weights.is_file():
         raise FileNotFoundError("Checkpoint not found: {}. Pass its local path with --weights.".format(weights))
     dataset = load_images(args.input_dir, args.method, args.result_dir if args.save_images else None)
@@ -148,29 +105,14 @@ def run(args):
     for batches in tqdm(loader):
         for batch in batches:
             images = batch['input']
-            render = model
             if camera_model:
-                white = torch.stack([torch.randn(im.shape, generator=rng) for im in images])
-                images = torch.cat((images, white), dim=1)
-                selection = profile
-                base_strength = strength
-                missing = [i for i,name in enumerate(batch['name']) if name not in supplied_profiles] if blind else []
-                if missing:
-                    base_strength = torch.full((len(images),1,1,1),strength,device=device)
-                    base_strength[missing] = 1.
-                if supplied_profiles:
-                    selections = [supplied_profiles.get(name, profile) for name in batch['name']]
-                    packed = [(p,p,0.) if isinstance(p,int) else p for p in selections]
-                    selection = torch.tensor(packed, device=device, dtype=torch.float32)
-                render = partial(model, profile=selection, strength=base_strength)
-            elif args.method == 'pngan':
-                sigma = args.sigma if args.sigma is not None else 50.
-                images = torch.stack([add_input_noise(im, args.noise_model, sigma, rng) for im in images])
-            result = predict(render, images.to(device), multiple, args.tile_size, tile_context=32 if camera_model else 0)
-            if blind and missing:
-                clean = batch['input'][missing]
-                level = blind.batch(clean).to(device) * strength
-                result[missing] = match_noise_level(clean.to(device), result[missing], level)
+                profiles = [supplied_profiles.get(name, profile) for name in batch['name']]
+                result = generate_batch(model, images, profiles, device, rng, blind, strength, args.tile_size)
+            else:
+                if args.method == 'pngan':
+                    sigma = args.sigma if args.sigma is not None else 50.
+                    images = torch.stack([add_input_noise(im, args.noise_model, sigma, rng) for im in images])
+                result = predict(model, images.to(device), multiple, args.tile_size)
             if 'target' in batch:
                 targets = batch['target'].to(device)
                 psnr_sum += float(utils.batch_PSNR(result, targets, 1.)) * len(images)

@@ -2,7 +2,8 @@
 [![lb](https://img.shields.io/badge/DND-leaderboard-179bd3)](https://noise.visinf.tu-darmstadt.de/benchmark/#results_srgb)
 [![paper](https://img.shields.io/badge/NeurIPS-paper-179bd3)](https://proceedings.neurips.cc/paper/2021/file/1a5b1e4daae265b790965a275b53ae50-Paper.pdf)
 [![supp](https://img.shields.io/badge/NeurIPS-supplementary_matrial-179bd3)](https://proceedings.neurips.cc/paper/2021/file/1a5b1e4daae265b790965a275b53ae50-Supplemental.pdf)
-[![🤗 Online Demo](https://img.shields.io/badge/%F0%9F%A4%97%20Online%20Demo-179bd3)](https://huggingface.co/spaces/CaiYuanhao/PNGAN)
+[![🤗 Model Card](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Model%20Card-FFD21E?labelColor=555555)](https://huggingface.co/CaiYuanhao/PNGAN)
+[![🤗 Online Demo](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Online%20Demo-FFD21E?labelColor=555555)](https://huggingface.co/spaces/CaiYuanhao/PNGAN)
 
 #### News
 - **2022.04.17 :** Testing codes, pre-trained denoising models, and results have been released. :rocket: 
@@ -83,20 +84,16 @@ Precomputed results are in [results](./results). Our DND submission (files named
 
 
 ## Noise Generation
-Train SMNet on paired SIDD Medium sRGB images. Following setting 1, training uses Gaussian input noise (σ = 50/255), a frozen RIDNet and ImageNet VGG16, and a pixel-level relativistic discriminator. [Paper](https://arxiv.org/abs/2204.02844) · [Pretrained RIDNet](https://github.com/GarrickZ2/Image-Denoising/blob/master/PNGAN/experiment/ridnet.pt)
+
+Pass a clean sRGB image or folder to generate realistic noisy PNGs. The first run downloads the [camera-conditioned generator](https://huggingface.co/CaiYuanhao/PNGAN) automatically.
 
 ```shell
-python train_noise_generator.py --data /path/to/SIDD_Medium_Srgb --ridnet-weights ./pre-trained/ridnet.pt --output ./checkpoints/pngan
-python inference.py --method pngan --input_dir ./datasets/SIDD/groundtruth --result_dir ./outputs/SIDD/pngan --weights ./checkpoints/pngan/generator.pt --seed 0
+python inference.py --method pngan --input_dir ./datasets/SIDD/groundtruth --result_dir ./outputs/noisy --seed 0
 ```
 
-The training defaults are 700,000 updates, batch size 8, and 128 × 128 crops. `--steps` sets a shorter run. To resume an interrupted run, use the same arguments and add `--resume ./checkpoints/pngan/training.pt`. Training also accepts matching PNG files under `groundtruth/` and `input/`.
+The generator uses camera and ISO metadata when available and estimates the noise level otherwise. Change `--seed` for a new sample, set `--camera-profile S6-800` for a specific camera and ISO, or use `--strength 0.7` for lighter noise. For local weights, pass `--weights path/to/generator.pt`.
 
-For generation, pass a clean image or folder and change `--seed` for a different noise realization. The same inference command also accepts a legacy `pngan_sidd.pt`. `--noise_model shot-read` selects the older sRGB shot/read approximation. The paper uses a separate CycleISP pipeline for setting 2.
-
-The camera-conditioned extension learns signal-dependent RGB noise and a 2 × 2 Bayer texture from paired SIDD captures. Its checkpoint uses the same inference command. Recognized EXIF camera and ISO tags select a profile automatically. For photos with missing metadata, checkpoints fitted with `fit_blind_noise.py` estimate noise strength from clean image detail. Set `--camera-profile S6-800` for a specific camera and ISO, or `--strength 0.7` for lighter noise. To fine-tune an SMNet checkpoint, run `python train_camera_noise.py --data /path/to/SIDD_Medium_Srgb --init checkpoints/pngan/generator.pt --output checkpoints/camera --bayer`.
-
-Precomputed PNGAN and Gaussian (σ = 50) examples cover SIDD, DND, PolyU, Nam, DF2K, Urban100, Kodak24, and BSD68. Compare the SIDD [PNGAN outputs](./results/SIDD/noise_modeling), [Gaussian outputs](./results/SIDD/Gaussian_noise), and [clean images](./datasets/SIDD/groundtruth). For other Gaussian levels, set `sigmaAll` in [the MATLAB script](./Generate_TrainData_HQ_LQ_Denoising_RGB.m).
+Training on paired SIDD Medium sRGB images starts with [SMNet](./train_noise_generator.py), followed by [camera-conditioned fine-tuning](./train_camera_noise.py) and [noise-level fitting](./fit_blind_noise.py). See the [SIDD samples](./results/SIDD/noise_modeling) for examples from the paper.
 
 ![noise compare of PNGAN](/figure/noisy.png)
 

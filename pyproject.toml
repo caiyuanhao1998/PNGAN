@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pngan"
+version = "0.1.0"
+description = "Camera-conditioned sRGB noise generation with PNGAN"
+requires-python = ">=3.7"
+dependencies = ["torch>=1.7", "numpy", "Pillow", "opencv-python-headless", "huggingface-hub>=0.16.4,<1"]
+
+[tool.setuptools]
+packages = ["pngan"]
+license-files = ["LICENSE.txt", "licenses/Image-Denoising.txt"]
