@@ -2,6 +2,7 @@
 [![lb](https://img.shields.io/badge/DND-leaderboard-179bd3)](https://noise.visinf.tu-darmstadt.de/benchmark/#results_srgb)
 [![paper](https://img.shields.io/badge/NeurIPS-paper-179bd3)](https://proceedings.neurips.cc/paper/2021/file/1a5b1e4daae265b790965a275b53ae50-Paper.pdf)
 [![supp](https://img.shields.io/badge/NeurIPS-supplementary_matrial-179bd3)](https://proceedings.neurips.cc/paper/2021/file/1a5b1e4daae265b790965a275b53ae50-Supplemental.pdf)
+[![🤗 Online Demo](https://img.shields.io/badge/%F0%9F%A4%97%20Online%20Demo-179bd3)](https://huggingface.co/spaces/CaiYuanhao/PNGAN)
 
 #### News
 - **2022.04.17 :** Testing codes, pre-trained denoising models, and results have been released. :rocket: 
