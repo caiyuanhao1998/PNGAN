@@ -93,7 +93,16 @@ python inference.py --method pngan --input_dir ./datasets/SIDD/groundtruth --res
 
 The generator uses camera and ISO metadata when available and estimates the noise level otherwise. Change `--seed` for a new sample, set `--camera-profile S6-800` for a specific camera and ISO, or use `--strength 0.7` for lighter noise. For local weights, pass `--weights path/to/generator.pt`.
 
-Training on paired SIDD Medium sRGB images starts with [SMNet](./train_noise_generator.py), followed by [camera-conditioned fine-tuning](./train_camera_noise.py) and [noise-level fitting](./fit_blind_noise.py). See the [SIDD samples](./results/SIDD/noise_modeling) for examples from the paper.
+### Training
+
+Train the released generator on paired SIDD Medium sRGB images. The [training guide](./training/README.md) covers local data, stage settings and checkpoint recovery.
+
+```shell
+python -m training.prepare_sidd --output data/sidd
+python -m training.train --data data/sidd --output checkpoints/pngan
+```
+
+Use `checkpoints/pngan/generator.pt` with the inference command above.
 
 ![noise compare of PNGAN](/figure/noisy.png)
 

@@ -1,0 +1,13 @@
+# Python 3.11 environment used to train the released generator.
+torch==2.9.1
+torchvision==0.24.1
+numpy==1.26.4
+Pillow==10.4.0
+opencv-python-headless==4.11.0.86
+scipy==1.16.3
+scikit-image==0.22.0
+scikit-learn==1.2.2
+natsort==8.4.0
+requests>=2.25,<3
+tqdm>=4.54
+huggingface-hub>=0.16.4,<1
