@@ -2,6 +2,7 @@
 
 import json
 from functools import lru_cache
+from pathlib import Path
 
 
 MODEL_REPO = 'CaiYuanhao/PNGAN'
@@ -22,3 +23,12 @@ def hub_checkpoint(key):
     from huggingface_hub import hf_hub_download
 
     return hf_hub_download(MODEL_REPO, _weight_files()[key], revision=MODEL_REVISION)
+
+
+def read_checkpoint(path):
+    """Read a published SafeTensors state dict or a training checkpoint on CPU."""
+    if Path(path).suffix.lower() == '.safetensors':
+        from safetensors.torch import load_file
+        return load_file(str(path))
+    import torch
+    return torch.load(path, map_location='cpu')

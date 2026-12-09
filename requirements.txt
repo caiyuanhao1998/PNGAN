@@ -1,0 +1,4 @@
+# Python 3.11 environment for inference, training and the local Gradio demo.
+-r training/requirements.txt
+gradio==5.50.0
+safetensors==0.6.2

@@ -49,16 +49,24 @@
 
 
 ## Create Environment
-The original experiments used PyTorch 1.1.0 on Ubuntu 16.04 with Python 3.7, CUDA 9.0, and cuDNN 7.5.
 
-For noise removal and generation on Linux x86-64, use the same Conda environment (Python 3.7, PyTorch 1.7.1, torchvision 0.8.2, CUDA 11.0).
+From the repository root, install the dependencies for the local Gradio demo, command-line inference and generator training in one Python 3.11 environment.
 
 ```shell
-conda env create -f PNGAN.yaml
-conda activate PNGAN
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
-If a system CUDA installation causes a cuBLAS symbol error, prefix the command with `env -u LD_LIBRARY_PATH`. To run on CPU, add `--gpus cpu`.
+The original experiments used PyTorch 1.1.0 on Ubuntu 16.04 with Python 3.7, CUDA 9.0 and cuDNN 7.5. For legacy command-line inference on Linux x86-64, run `conda env create -f PNGAN.yaml` and `conda activate PNGAN` for PyTorch 1.7.1 and CUDA 11.0. If a system CUDA installation causes a cuBLAS symbol error, prefix the command with `env -u LD_LIBRARY_PATH`. Use `--gpus cpu` for CPU inference.
+
+## Local Gradio Demo
+
+```shell
+python -m demo
+```
+
+Open `http://127.0.0.1:7860`. Choose **Noise Generation** for camera noise or **Noise Removal** for MIRNet and RIDNet, then upload an image or select an example. Inference runs on your GPU when available and falls back to CPU. The demo caches each checkpoint on first use and resizes large uploads for preview. Use the CLI for full-resolution output. [Model card](https://huggingface.co/CaiYuanhao/PNGAN)
 
 ## Noise Removal
 Place the weights in `./pre-trained/`. MIRNet and RIDNet are available on [Google Drive](https://drive.google.com/drive/folders/1ykkqUB7jA0flsoWWC1Um8YBjy5_OnZqN?usp=sharing) and [Baidu Disk](https://pan.baidu.com/s/108K8VAPVEULaRMo-ZCxbNQ) (code `65m5`). For Restormer, pass a local `pngan_finetuned_restormer.pth` or use the [real-denoising baseline](https://github.com/swz30/Restormer/releases/download/v1.0/real_denoising.pth) shown below.

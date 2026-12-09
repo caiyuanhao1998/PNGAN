@@ -20,7 +20,7 @@ from pngan.legacy import Generator, add_input_noise
 from pngan.camera_smnet import CameraSMNet
 from pngan.blind_noise import BlindNoiseLevel
 from pngan.generation import exif_profile, generate_batch, predict
-from pngan.weights import hub_checkpoint
+from pngan.weights import hub_checkpoint, read_checkpoint
 from pngan.smnet import SMNet
 from networks.RIDNet.ridnet import RIDNET
 from networks.Restormer_model import Restormer
@@ -63,7 +63,7 @@ def run(args):
         raise FileNotFoundError("Checkpoint not found: {}. Pass its local path with --weights.".format(weights))
     dataset = load_images(args.input_dir, args.method, args.result_dir if args.save_images else None)
     loader = DataLoader(dataset, batch_size=args.bs, collate_fn=collate_images)
-    payload = torch.load(weights, map_location='cpu')
+    payload = read_checkpoint(weights)
     state = utils.state_from_checkpoint(payload, state_key, weights)
     camera_model = args.method == 'pngan' and 'profile_keys' in state
     profile_name = getattr(args, 'camera_profile', 'auto')

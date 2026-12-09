@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from importlib.util import find_spec
 from pathlib import Path
 
 import torch
@@ -7,10 +8,24 @@ import torch
 from inference import add_input_noise, predict
 from networks.PNGAN_model import Generator
 from networks.Restormer_model import PixelUnshuffle2x
+from pngan.weights import read_checkpoint
 from utils import batch_SSIM, load_checkpoint
 
 
 class InferenceTests(unittest.TestCase):
+    @unittest.skipUnless(find_spec('safetensors'), 'SafeTensors is installed in the demo environment')
+    def test_published_and_training_checkpoint_formats(self):
+        from safetensors.torch import save_file
+
+        weight = torch.arange(6).reshape(3, 2)
+        with tempfile.TemporaryDirectory() as directory:
+            published = Path(directory) / 'model.safetensors'
+            training = Path(directory) / 'model.pt'
+            save_file({'weight': weight}, str(published))
+            torch.save({'state_dict': {'weight': weight}}, training)
+            self.assertTrue(torch.equal(read_checkpoint(published)['weight'], weight))
+            self.assertTrue(torch.equal(read_checkpoint(training)['state_dict']['weight'], weight))
+
     def test_restormer_pixel_unshuffle_channel_order(self):
         image = torch.arange(2 * 3 * 8 * 10).reshape(2, 3, 8, 10).float()
         restored = torch.nn.PixelShuffle(2)(PixelUnshuffle2x()(image))
