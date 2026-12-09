@@ -1,14 +1,18 @@
 .gradio-container:has(#space-header) {
-    --header-spacing: clamp(9px, calc(var(--space-height, 100dvh) * .022), 16px);
-    max-width: 1160px !important;
+    --header-spacing: clamp(16px, calc(var(--space-height, 100dvh) * .03), 24px);
+    max-width: 1076px !important;
     width: 100% !important;
     box-sizing: border-box;
     margin-inline: auto;
-    padding: 7px clamp(8px, 1.8vw, 18px) !important;
+    padding: clamp(7px, calc(var(--space-height, 100dvh) * .015), 12px) clamp(10px, 3vw, 30px) 6px !important;
 }
 .gradio-container:has(#space-header) > main.app { padding: 0; }
 .column:has(> #space-header) {
-    width: min(100%, 1120px, var(--fit-width, 1020px));
+    --content-max: 1016px;
+    --preview-max: 404px;
+    --preview-limit: clamp(36px, calc(var(--space-height, 100dvh) - 302px), var(--preview-max));
+    --workspace-gap: 10px;
+    width: min(100%, var(--content-max), var(--fit-width, var(--content-max)));
     margin-inline: auto;
     row-gap: var(--header-spacing);
 }
@@ -34,10 +38,7 @@
 .workspace {
     --toolbar-height: 26px;
     --controls-min: 232px;
-    --workspace-gap: 10px;
-    --preview-max: 440px;
-    --preview-limit: clamp(36px, calc(var(--space-height, 100dvh) - 302px), var(--preview-max));
-    --thumb-height: clamp(27px, calc(var(--space-height, 100dvh) * .084), 76px);
+    --thumb-height: clamp(27px, calc(var(--space-height, 100dvh) * .08), 70px);
     display: grid !important;
     grid-template-columns: minmax(0, var(--input-track, 37%)) minmax(0, 1fr);
     align-items: stretch;
@@ -172,6 +173,10 @@
 #denoise-examples .thumbnail-lg img { object-fit: cover; }
 
 @media (max-width: 650px) {
+    .gradio-container:has(#space-header) {
+        --header-spacing: clamp(12px, calc(var(--space-height, 100dvh) * .026), 18px);
+        padding-inline: clamp(8px, 3vw, 14px) !important;
+    }
     #space-header { gap: 3px 5px; }
     #space-title h1 { font-size: clamp(.92rem, 4.2vw, 1.24rem); line-height: 1.1; padding-inline-start: 6px; }
     .workspace { --workspace-gap: 6px; --toolbar-height: 22px; --controls-min: 148px; --thumb-height: clamp(25px, calc(var(--space-height, 100dvh) * .065), 43px); }
@@ -248,54 +253,17 @@
     }
 }
 
-/* A laptop can give the images more height by placing its mode picker in the heading. */
-@media (min-width: 960px) {
-    .column[data-inline-heading]:has(> #space-header) {
-        display: grid;
-        width: min(100%, 1120px, max(850px, var(--fit-width, 1020px)));
-        grid-template-columns: minmax(0, 1fr) max-content;
-        align-items: center;
-        column-gap: clamp(16px, 2vw, 30px);
-    }
-    [data-inline-heading] #space-header { display: contents !important; }
-    [data-inline-heading] #space-title { grid-area: 1 / 1; }
-    [data-inline-heading] #mode-row { grid-area: 1 / 2; }
-    [data-inline-heading] #mode-selector { display: grid; gap: 2px; }
-    .column[data-inline-heading]::before {
-        content: "";
-        grid-area: 2 / 1 / 3 / -1;
-        border-top: 1px solid var(--border-color-primary);
-    }
-    [data-inline-heading] .workspace {
-        grid-area: 3 / 1 / 4 / -1;
-        justify-self: center;
-        width: min(100%, var(--fit-width, 1020px));
-    }
-}
-
 /* In a shallow landscape window, keep controls and examples next to the upload. */
 @media (min-width: 480px) {
     .column[data-short-space]:has(> #space-header) {
-        display: grid;
-        width: min(100%, 800px);
-        max-width: 800px;
-        grid-template-columns: minmax(0, 1fr) auto;
-        align-items: center;
-        gap: 5px 10px;
+        --header-spacing: clamp(5px, calc(var(--space-height, 100dvh) * .025), 15px);
+        width: min(100%, 760px);
     }
-    [data-short-space] #space-header { display: contents !important; }
-    [data-short-space] #space-title { grid-column: 1; grid-row: 1; }
     [data-short-space] #space-title h1 { font-size: clamp(.88rem, 2vw, 1.12rem); }
-    [data-short-space] #mode-row { grid-column: 2; grid-row: 1; }
-    [data-short-space] #mode-selector { display: block; }
     [data-short-space] #mode-selector label { padding: 2px 5px; font-size: .73rem; }
     [data-short-space] #mode-selector > [data-testid="block-info"] { font-size: .69rem; }
     [data-short-space] .workspace {
         --side-controls: 1;
-        grid-column: 1 / -1;
-        grid-row: 2;
-        border-top: 1px solid var(--border-color-primary);
-        padding-top: 5px;
         --thumb-height: 30px;
         --toolbar-height: 22px;
         grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
@@ -318,14 +286,14 @@
 }
 
 @media (min-width: 960px) {
-    .column[data-short-space]:has(> #space-header) { width: min(100%, 1120px); max-width: 1120px; }
-    [data-short-space] #space-title h1 { font-size: 1.67rem; }
-    [data-short-space] .workspace {
+    .column[data-short-space]:has(> #space-header) {
         --side-panel: clamp(170px, 18vw, 210px);
         --photo-track: calc(var(--preview-limit) * var(--image-ratio, 1) + 2px);
+        width: min(100%, var(--content-max), calc(2 * (var(--photo-track) + var(--workspace-gap)) + var(--side-panel)));
+    }
+    [data-short-space] #space-title h1 { font-size: 1.67rem; }
+    [data-short-space] .workspace {
         --thumb-height: clamp(30px, calc(var(--space-height, 100dvh) * .09), 54px);
-        width: min(100%, calc(2 * (var(--photo-track) + var(--workspace-gap)) + var(--side-panel)));
-        justify-self: center;
         grid-template-columns: minmax(0, 1fr) var(--side-panel) minmax(0, 1fr);
     }
     [data-short-space] #input-pane {
@@ -337,9 +305,11 @@
 }
 
 @media (min-width: 480px) and (max-width: 650px) {
-    .column[data-short-space]:has(> #space-header) { gap: 2px 6px; }
-    [data-short-space] .workspace { padding-top: 2px; }
-    [data-short-space] #input-pane { row-gap: 3px; }
+    [data-short-space] .workspace { --thumb-height: 26px; }
+    [data-short-space] #input-pane {
+        grid-template-columns: minmax(0, .8fr) minmax(164px, 1.2fr);
+        row-gap: 2px;
+    }
     [data-short-space] .result-status p { font-size: .7rem; line-height: 1.15; }
     [data-short-space] #denoise-examples {
         display: grid;

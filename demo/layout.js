@@ -11,7 +11,6 @@
         const shell = row.parentElement;
         const shortViewport = height <= 395 || (window.innerWidth >= 960 && height <= 600);
         shell.toggleAttribute("data-short-space", shortViewport);
-        shell.toggleAttribute("data-inline-heading", !shortViewport && height <= 780);
         const image = row.querySelector("#noisy-image:not(.fullscreen) .upload-container");
         const output = row.querySelector("#denoised-comparison:not(.fullscreen) :is(.image-container, .empty)");
         if (!image || !output) return;
@@ -26,7 +25,7 @@
         const chrome = (short ? input : left).offsetHeight - image.offsetHeight;
         const ceiling = parseFloat(style.getPropertyValue("--preview-max"));
         const limit = Math.max(12, Math.min(ceiling, Math.floor(room - chrome)));
-        row.style.setProperty("--preview-limit", limit + "px");
+        shell.style.setProperty("--preview-limit", limit + "px");
         if (short) return;
 
         // Fit both image columns at native aspect ratio, leaving room for the controls.
