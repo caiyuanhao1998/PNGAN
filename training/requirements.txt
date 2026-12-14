@@ -1,4 +1,4 @@
-# Python 3.11 environment used to train the released generator.
+# Python 3.11 environment for the released training recipes.
 torch==2.9.1
 torchvision==0.24.1
 numpy==1.26.4
@@ -11,3 +11,5 @@ natsort==8.4.0
 requests>=2.25,<3
 tqdm>=4.54
 huggingface-hub>=0.16.4,<1
+lmdb>=1.4,<3
+pyarrow>=14,<24

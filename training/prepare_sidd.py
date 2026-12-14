@@ -94,34 +94,39 @@ def write_manifest(path, manifest):
         temporary.write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
 
 
-def extract_frame(key, frames, directories, present):
+def extract_frame(key, frames, directories, present, crop_size):
     names = crop_names(key)
     if all(name in present for name in names):
         return
     path = frames[key]
     shot = None if path is None else path.with_name(noisy_path(path.name))
     with open_rgb(key, path) as clean, open_rgb(noisy_path(key), shot) as noisy:
-        if clean.size != noisy.size or min(clean.size) < CROP_SIZE:
+        if clean.size != noisy.size or min(clean.size) < crop_size:
             raise ValueError('Unaligned or undersized SIDD pair: {}'.format(key))
         seed = int.from_bytes(hashlib.sha256(key.encode()).digest()[:8], 'big')
         rng = random.Random(seed)
+        margin = (crop_size - CROP_SIZE) // 2
         for name in names:
             x = rng.randrange(clean.width - CROP_SIZE + 1)
             y = rng.randrange(clean.height - CROP_SIZE + 1)
             if name not in present:
-                box = (x, y, x + CROP_SIZE, y + CROP_SIZE)
+                left = min(max(0, x - margin), clean.width - crop_size)
+                top = min(max(0, y - margin), clean.height - crop_size)
+                box = (left, top, left + crop_size, top + crop_size)
                 for image, folder in zip((clean, noisy), directories):
                     with atomic_output(folder / name) as temporary:
                         image.crop(box).save(temporary, format='PNG', compress_level=1)
 
 
-def prepare(source, output, workers):
+def prepare(source, output, workers, crop_size=CROP_SIZE):
+    if crop_size < CROP_SIZE or crop_size % 8:
+        raise ValueError('Crop size must be a multiple of eight and at least {}'.format(CROP_SIZE))
     frames = source_frames(source)
     keys = sorted(frames)
     if len({Path(key).stem for key in keys}) != len(keys):
         raise ValueError('Expected unique SIDD frame names across captures.')
     random.Random(2021).shuffle(keys)
-    manifest = dict(dataset=REPO, revision=REVISION, crop_size=CROP_SIZE,
+    manifest = dict(dataset=REPO, revision=REVISION, crop_size=crop_size,
                     crops_per_frame=CROPS_PER_FRAME, clean_files=keys)
     manifest_path = output / 'training_sources.json'
     if manifest_path.exists() and json.loads(manifest_path.read_text()) != manifest:
@@ -137,7 +142,8 @@ def prepare(source, output, workers):
             raise ValueError('Unexpected crops in {}. Choose a separate directory.'.format(folder))
         present = present.intersection(found)
 
-    extract = partial(extract_frame, frames=frames, directories=directories, present=present)
+    extract = partial(extract_frame, frames=frames, directories=directories, present=present,
+                      crop_size=crop_size)
     with ThreadPoolExecutor(max_workers=workers) as pool:
         for i, _ in enumerate(pool.map(extract, keys), 1):
             if i % 16 == 0 or i == len(keys):
