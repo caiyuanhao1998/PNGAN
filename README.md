@@ -4,7 +4,7 @@
 [![supp](https://img.shields.io/badge/NeurIPS-supplementary_matrial-179bd3)](https://proceedings.neurips.cc/paper/2021/file/1a5b1e4daae265b790965a275b53ae50-Supplemental.pdf)
 [![🤗 Hugging Face Model](./figure/badges/hugging-face-model.svg)](https://huggingface.co/CaiYuanhao/PNGAN)
 [![🤗 Hugging Face Data](./figure/badges/hugging-face-data.svg)](https://huggingface.co/datasets/CaiYuanhao/PNGAN-Noise-Pairs)
-[![Online Demo](./figure/badges/online-demo.svg)](https://huggingface.co/spaces/CaiYuanhao/PNGAN)
+[![🤗 Online Demo](./figure/badges/online-demo.svg)](https://huggingface.co/spaces/CaiYuanhao/PNGAN)
 
 #### News
 - **2022.04.17 :** Testing codes, pre-trained denoising models, and results have been released. :rocket: 
@@ -68,6 +68,8 @@ python -m demo
 ```
 
 Open `http://127.0.0.1:7860`. Choose **Noise Generation** for camera noise or **Noise Removal** for MIRNet and RIDNet, then upload an image or select an example. Inference runs on your GPU when available and falls back to CPU. The demo caches each checkpoint on first use and resizes large uploads for preview. Use the CLI for full-resolution output. [Model card](https://huggingface.co/CaiYuanhao/PNGAN)
+
+[![PNGAN online Gradio demo showing a clean image and its generated noisy version](./figure/gradio-demo.png)](https://huggingface.co/spaces/CaiYuanhao/PNGAN)
 
 ## Noise Removal
 Place the weights in `./pre-trained/`. MIRNet and RIDNet are available on [Google Drive](https://drive.google.com/drive/folders/1ykkqUB7jA0flsoWWC1Um8YBjy5_OnZqN?usp=sharing) and [Baidu Disk](https://pan.baidu.com/s/108K8VAPVEULaRMo-ZCxbNQ) (code `65m5`). The PNGAN fine-tuned Restormer weights are available on [Hugging Face](https://huggingface.co/CaiYuanhao/PNGAN).
