@@ -5,7 +5,7 @@ Set up the repository [environment](../../README.md#create-environment), then ru
 ```shell
 python -m training.denoiser.prepare
 torchrun --standalone --nproc-per-node=8 -m training.denoiser.train --output runs/restormer-pngan
-torchrun --standalone --nproc-per-node=8 -m training.denoiser.evaluate --run runs/restormer-pngan --output runs/sidd
+torchrun --standalone --nproc-per-node=8 -m training.denoiser.evaluate --runs runs/restormer-pngan --output runs/sidd
 ```
 
 Preparation extracts the frozen SIDD Medium crops, reconstructs the published PNGAN banks, and fetches the official Restormer initialization and SIDD validation pairs. It verifies the array and validation file checksums. Use `--paired-crops data/sidd` to reuse the 160-pixel crops from [generator training](../README.md). Use `--sidd-source PATH` to work from an extracted copy of SIDD Medium sRGB. For a different output directory, pass that path to training and evaluation with `--data`. [Dataset and manifests](https://huggingface.co/datasets/CaiYuanhao/PNGAN-Noise-Pairs)
@@ -23,7 +23,7 @@ Run the real-only arm with `--mix 0` and repeat both arms with `--seed 2021`.
 ```shell
 torchrun --standalone --nproc-per-node=8 -m training.denoiser.train --mix 0 --output runs/restormer-real
 torchrun --standalone --nproc-per-node=8 -m training.denoiser.evaluate --tf32-model \
-  --run runs/restormer-real runs/restormer-pngan --output runs/sidd-paired
+  --runs runs/restormer-real runs/restormer-pngan --output runs/sidd-paired
 python -m training.denoiser.compare --scores runs/sidd-paired \
   --pair restormer-real restormer-pngan --output runs/sidd-comparison.json
 ```

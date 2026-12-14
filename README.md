@@ -99,7 +99,7 @@ Fine-tune Restormer with real SIDD and offline PNGAN pairs on eight GPUs. The re
 ```shell
 python -m training.denoiser.prepare
 torchrun --standalone --nproc-per-node=8 -m training.denoiser.train --output runs/restormer-pngan
-torchrun --standalone --nproc-per-node=8 -m training.denoiser.evaluate --run runs/restormer-pngan --output runs/sidd
+torchrun --standalone --nproc-per-node=8 -m training.denoiser.evaluate --runs runs/restormer-pngan --output runs/sidd
 ```
 
 ## Noise Generation

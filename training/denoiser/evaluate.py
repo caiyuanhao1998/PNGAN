@@ -133,7 +133,7 @@ def evaluate(args):
     args.output.mkdir(parents=True, exist_ok=True)
     jobs = []
     split_hash = sha256((args.data / "split.json").read_bytes()).hexdigest()
-    for path in args.run:
+    for path in args.runs:
         config = json.loads((path / "config.json").read_text())
         if config["split_sha256"] != split_hash:
             raise ValueError(f"Training and evaluation split differ for {path.name}")
@@ -211,7 +211,7 @@ if __name__ == "__main__":
     parser.add_argument("--siddplus", type=Path, help="Directory with cached SIDD+ validation blocks")
     parser.add_argument("--dataset", choices=("sidd", "siddplus"), default="sidd")
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--run", type=Path, nargs="+", default=[])
+    parser.add_argument("--runs", "--run", type=Path, nargs="+", default=[])
     parser.add_argument("--pretrained", nargs=3, action="append", default=[], metavar=("NAME", "ARCH", "WEIGHTS"))
     parser.add_argument("--original-range-pretrained", action="append", default=[], metavar="NAME",
                         help="Use the original 0..255 internal range for a pretrained RIDNet job")
@@ -220,7 +220,7 @@ if __name__ == "__main__":
     parser.add_argument("--tf32-model", action="store_true", help="Use TF32 for convolutions and matmuls in the model")
     parser.add_argument("--checkpoint", default="latest.pt", help="Checkpoint path relative to each training run")
     args = parser.parse_args()
-    if not args.run and not args.pretrained:
+    if not args.runs and not args.pretrained:
         parser.error("Provide training runs or pretrained checkpoints")
     if args.batch < 1:
         parser.error("--batch must be positive")
