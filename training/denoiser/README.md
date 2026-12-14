@@ -35,7 +35,7 @@ Add a second `--pair REAL MIXED` when both seeds have been scored at the same en
 | Original weights, FP32 | 40.01557 dB | 0.960295 |
 | PNGAN mix, seed 2027, step 1,000 EMA, FP32 | **40.04449 dB** | **0.960542** |
 
-The matched two-seed difference is **+0.03081 dB** on SIDD. The 95% capture-level bootstrap interval is **[+0.00047, +0.06830] dB** and the scene-level interval is **[−0.00820, +0.08169] dB**. The paired difference on SIDD+ is **−0.01743 dB**. [FP32 scores](https://huggingface.co/CaiYuanhao/PNGAN/blob/main/restormer/sidd-fp32.json) · [SIDD paired scores](https://huggingface.co/CaiYuanhao/PNGAN/blob/main/restormer/sidd-paired.json) · [SIDD+ paired scores](https://huggingface.co/CaiYuanhao/PNGAN/blob/main/restormer/siddplus-paired.json)
+The matched two-seed difference is **+0.03081 dB** on SIDD. The 95% capture-level bootstrap interval is **[+0.00047, +0.06830] dB** and the scene-level interval is **[−0.00820, +0.08169] dB**. [FP32 scores](https://huggingface.co/CaiYuanhao/PNGAN/blob/main/restormer/sidd-fp32.json) · [SIDD paired scores](https://huggingface.co/CaiYuanhao/PNGAN/blob/main/restormer/sidd-paired.json)
 
 ## Offline noise banks
 
