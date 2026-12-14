@@ -2,9 +2,9 @@
 [![lb](https://img.shields.io/badge/DND-leaderboard-179bd3)](https://noise.visinf.tu-darmstadt.de/benchmark/#results_srgb)
 [![paper](https://img.shields.io/badge/NeurIPS-paper-179bd3)](https://proceedings.neurips.cc/paper/2021/file/1a5b1e4daae265b790965a275b53ae50-Paper.pdf)
 [![supp](https://img.shields.io/badge/NeurIPS-supplementary_matrial-179bd3)](https://proceedings.neurips.cc/paper/2021/file/1a5b1e4daae265b790965a275b53ae50-Supplemental.pdf)
-[![🤗 Model Card](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Model%20Card-FFD21E?labelColor=555555)](https://huggingface.co/CaiYuanhao/PNGAN)
-[![🤗 Data Card](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Data%20Card-FFD21E?labelColor=555555)](https://huggingface.co/datasets/CaiYuanhao/PNGAN-Noise-Pairs)
-[![🤗 Online Demo](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Online%20Demo-FFD21E?labelColor=555555)](https://huggingface.co/spaces/CaiYuanhao/PNGAN)
+[![🤗 Hugging Face Model](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Model-967000?labelColor=555555)](https://huggingface.co/CaiYuanhao/PNGAN)
+[![🤗 Hugging Face Data](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Data-967000?labelColor=555555)](https://huggingface.co/datasets/CaiYuanhao/PNGAN-Noise-Pairs)
+[![Online Demo](https://img.shields.io/badge/Online-Demo-967000?labelColor=555555)](https://huggingface.co/spaces/CaiYuanhao/PNGAN)
 
 #### News
 - **2022.04.17 :** Testing codes, pre-trained denoising models, and results have been released. :rocket: 
