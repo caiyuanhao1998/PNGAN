@@ -8,7 +8,7 @@ torchrun --standalone --nproc-per-node=8 -m training.denoiser.train --output run
 torchrun --standalone --nproc-per-node=8 -m training.denoiser.evaluate --runs runs/restormer-pngan --output runs/sidd
 ```
 
-Preparation extracts the frozen SIDD Medium crops, reconstructs the published PNGAN banks, and fetches the official Restormer initialization and SIDD validation pairs. It verifies the array and validation file checksums. Use `--paired-crops data/sidd` to reuse the 160-pixel crops from [generator training](../README.md). Use `--sidd-source PATH` to work from an extracted copy of SIDD Medium sRGB. For a different output directory, pass that path to training and evaluation with `--data`. [Dataset and manifests](https://huggingface.co/datasets/CaiYuanhao/PNGAN-Noise-Pairs)
+Preparation extracts the frozen SIDD Medium crops, reconstructs the published PNGAN banks, and fetches the official Restormer initialization and SIDD validation pairs. It verifies the array and validation file checksums. Use `--paired-crops data/sidd` to reuse the 160-pixel crops from [generator training](../README.md). Use `--sidd-source PATH` to work from an extracted copy of SIDD Medium sRGB. For a different output directory, pass that path to training and evaluation with `--data`. [Dataset and manifests](https://huggingface.co/datasets/CaiYuanhao/PNGAN)
 
 The default recipe uses seed 2027, two 128 × 128 patches per GPU, global batch size 16, BF16, L1 loss and EMA with decay 0.99. It samples six calibrated PNGAN pairs and ten real SIDD pairs per update for the first 850 steps. The last 150 steps use real pairs. The starting weights come from the [authors' real-denoising release](https://github.com/swz30/Restormer/releases/tag/v1.0).
 

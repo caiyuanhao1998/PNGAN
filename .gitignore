@@ -1,4 +1,14 @@
 .venv/
+/condaenv.*.requirements.txt
 __pycache__/
-/data/denoiser/
+*.py[co]
+
+/pre-trained/
+/data/
+/checkpoints/
+/outputs/
 /runs/
+
+# New denoising outputs alongside the tracked examples
+/results/*/noise_removal/*.png
+/results/*/restormer/*.png

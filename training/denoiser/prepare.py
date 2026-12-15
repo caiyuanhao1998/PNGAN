@@ -22,7 +22,7 @@ from training.prepare_sidd import atomic_output, write_manifest as write_json
 
 
 DEFAULT_DATA = Path("data/denoiser")
-DATASET = "CaiYuanhao/PNGAN-Noise-Pairs"
+DATASET = "CaiYuanhao/PNGAN"
 DATASET_REVISION = "d5bfe39bc46a77ba507304e7df197343467367a6"
 CONFIGS = ("sidd_160", "sidd_288", "div2k_residual")
 SIDD_BANKS = ("pngan-matched", "pngan-calibrated")

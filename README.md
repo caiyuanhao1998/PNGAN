@@ -3,7 +3,7 @@
 [![paper](https://img.shields.io/badge/NeurIPS-paper-179bd3)](https://proceedings.neurips.cc/paper/2021/file/1a5b1e4daae265b790965a275b53ae50-Paper.pdf)
 [![supp](https://img.shields.io/badge/NeurIPS-supplementary_matrial-179bd3)](https://proceedings.neurips.cc/paper/2021/file/1a5b1e4daae265b790965a275b53ae50-Supplemental.pdf)
 [![🤗 Hugging Face Model](./figure/badges/hugging-face-model.svg)](https://huggingface.co/CaiYuanhao/PNGAN)
-[![🤗 Hugging Face Data](./figure/badges/hugging-face-data.svg)](https://huggingface.co/datasets/CaiYuanhao/PNGAN-Noise-Pairs)
+[![🤗 Hugging Face Data](./figure/badges/hugging-face-data.svg)](https://huggingface.co/datasets/CaiYuanhao/PNGAN)
 [![🤗 Online Demo](./figure/badges/online-demo.svg)](https://huggingface.co/spaces/CaiYuanhao/PNGAN)
 
 #### News
@@ -72,7 +72,7 @@ Open `http://127.0.0.1:7860`. Choose **Noise Generation** for camera noise or **
 [![PNGAN online Gradio demo showing a clean image and its generated noisy version](./figure/gradio-demo.png)](https://huggingface.co/spaces/CaiYuanhao/PNGAN)
 
 ## Noise Removal
-Place the weights in `./pre-trained/`. MIRNet and RIDNet are available on [Google Drive](https://drive.google.com/drive/folders/1ykkqUB7jA0flsoWWC1Um8YBjy5_OnZqN?usp=sharing) and [Baidu Disk](https://pan.baidu.com/s/108K8VAPVEULaRMo-ZCxbNQ) (code `65m5`). The PNGAN fine-tuned Restormer weights are available on [Hugging Face](https://huggingface.co/CaiYuanhao/PNGAN).
+Place the MIRNet and RIDNet weights from [Google Drive](https://drive.google.com/drive/folders/1ykkqUB7jA0flsoWWC1Um8YBjy5_OnZqN?usp=sharing) or [Baidu Disk](https://pan.baidu.com/s/108K8VAPVEULaRMo-ZCxbNQ) (code `65m5`) in `./pre-trained/`. Restormer downloads the PNGAN fine-tuned weights from [Hugging Face](https://huggingface.co/CaiYuanhao/PNGAN) on first use in either environment. Use `--weights` for a local checkpoint.
 
 ```shell
 # MIRNet on SIDD and PolyU
@@ -83,8 +83,7 @@ python inference.py --method mirnet --input_dir ./datasets/PolyU --result_dir ./
 python inference.py --method ridnet --input_dir ./datasets/Nam --result_dir ./results/Nam/noise_removal --weights ./pre-trained/RIDNet_nam.pth
 
 # Restormer on SIDD
-hf download CaiYuanhao/PNGAN restormer-sidd.safetensors --local-dir pre-trained
-python inference.py --method restormer --input_dir ./datasets/SIDD --result_dir ./results/SIDD/restormer --weights ./pre-trained/restormer-sidd.safetensors
+python inference.py --method restormer --input_dir ./datasets/SIDD --result_dir ./results/SIDD/restormer
 ```
 
 Pass a noisy image or folder for inference. Datasets with `input/` and `groundtruth/` also report PSNR and SSIM. The original `test_denoiser.py` commands still work.
@@ -96,7 +95,7 @@ Precomputed results are in [results](./results). Our DND submission (files named
 
 ### Denoiser training
 
-Fine-tune Restormer with real SIDD and offline PNGAN pairs on eight GPUs. The released checkpoint reaches **40.04449 dB** on SIDD validation versus **40.01557 dB** for the authors' weights. Across two matched seeds, the mixture gains **0.03081 dB** over real-only fine-tuning on SIDD. [Training guide and comparisons](./training/denoiser/README.md) · [Data card](https://huggingface.co/datasets/CaiYuanhao/PNGAN-Noise-Pairs)
+Fine-tune Restormer with real SIDD and offline PNGAN pairs on eight GPUs. The released checkpoint reaches **40.04449 dB** on SIDD validation versus **40.01557 dB** for the authors' weights. Across two matched seeds, the mixture gains **0.03081 dB** over real-only fine-tuning on SIDD. [Training guide and comparisons](./training/denoiser/README.md) · [Data card](https://huggingface.co/datasets/CaiYuanhao/PNGAN)
 
 ```shell
 python -m training.denoiser.prepare

@@ -35,6 +35,21 @@ MODELS = {
 }
 
 
+def resolve_weights(method, weights):
+    """Prefer explicit and local checkpoints before downloading published weights."""
+    if weights is not None:
+        return weights
+    local = Path('pre-trained') / MODELS[method][3]
+    if local.is_file():
+        return local
+    if method == 'restormer':
+        published = local.with_name('restormer-sidd.safetensors')
+        return published if published.is_file() else Path(hub_checkpoint('restormer-sidd'))
+    if method == 'pngan':
+        return Path(hub_checkpoint('camera-smnet'))
+    return local
+
+
 def load_images(path, method, result_dir):
     targets = path / 'groundtruth'
     if method == 'pngan' and targets.is_dir():
@@ -55,10 +70,8 @@ def run(args):
     os.environ['CUDA_DEVICE_ORDER'] = 'PCI_BUS_ID'
     os.environ['CUDA_VISIBLE_DEVICES'] = '' if args.gpus == 'cpu' else args.gpus
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-    build, multiple, state_key, filename = MODELS[args.method]
-    weights = args.weights or Path('pre-trained') / filename
-    if args.method == 'pngan' and args.weights is None and not weights.is_file():
-        weights = Path(hub_checkpoint('camera-smnet'))
+    build, multiple, state_key, _ = MODELS[args.method]
+    weights = resolve_weights(args.method, args.weights)
     if not weights.is_file():
         raise FileNotFoundError("Checkpoint not found: {}. Pass its local path with --weights.".format(weights))
     dataset = load_images(args.input_dir, args.method, args.result_dir if args.save_images else None)

@@ -2,10 +2,11 @@ import tempfile
 import unittest
 from importlib.util import find_spec
 from pathlib import Path
+from unittest.mock import patch
 
 import torch
 
-from inference import add_input_noise, predict
+from inference import add_input_noise, predict, resolve_weights
 from networks.PNGAN_model import Generator
 from networks.Restormer_model import PixelUnshuffle2x
 from pngan.weights import read_checkpoint
@@ -13,18 +14,34 @@ from utils import batch_SSIM, load_checkpoint
 
 
 class InferenceTests(unittest.TestCase):
-    @unittest.skipUnless(find_spec('safetensors'), 'SafeTensors is installed in the demo environment')
+    @unittest.skipUnless(find_spec('safetensors'), 'SafeTensors is required for published weights')
     def test_published_and_training_checkpoint_formats(self):
-        from safetensors.torch import save_file
+        from safetensors.numpy import save_file
 
-        weight = torch.arange(6).reshape(3, 2)
+        weight = torch.arange(6, dtype=torch.float32).reshape(3, 2)
         with tempfile.TemporaryDirectory() as directory:
             published = Path(directory) / 'model.safetensors'
             training = Path(directory) / 'model.pt'
-            save_file({'weight': weight}, str(published))
+            save_file({'weight': weight.numpy()}, str(published))
             torch.save({'state_dict': {'weight': weight}}, training)
             self.assertTrue(torch.equal(read_checkpoint(published)['weight'], weight))
             self.assertTrue(torch.equal(read_checkpoint(training)['state_dict']['weight'], weight))
+
+    @patch('inference.hub_checkpoint', return_value='cache/restormer-sidd.safetensors')
+    def test_restormer_weights_prefer_local_files(self, download):
+        explicit = Path('my-model.pth')
+        legacy = Path('pre-trained/pngan_finetuned_restormer.pth')
+        published = Path('pre-trained/restormer-sidd.safetensors')
+        available = {legacy, published}
+        with patch.object(Path, 'is_file', autospec=True, side_effect=available.__contains__):
+            self.assertEqual(resolve_weights('restormer', explicit), explicit)
+            self.assertEqual(resolve_weights('restormer', None), legacy)
+            available.remove(legacy)
+            self.assertEqual(resolve_weights('restormer', None), published)
+            download.assert_not_called()
+            available.clear()
+            self.assertEqual(resolve_weights('restormer', None), Path(download.return_value))
+            download.assert_called_once_with('restormer-sidd')
 
     def test_restormer_pixel_unshuffle_channel_order(self):
         image = torch.arange(2 * 3 * 8 * 10).reshape(2, 3, 8, 10).float()
